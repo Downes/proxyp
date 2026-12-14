@@ -18,6 +18,10 @@ use Plack::Request;
 use JSON::PP qw(encode_json decode_json);
 
 my $ua = LWP::UserAgent->new(timeout => 15);
+# Default LWP UA string ("libwww-perl/x.xx") gets flat-out 403'd by
+# Cloudflare-fronted upstreams (e.g. Openverse's API) — present as a normal
+# browser instead, since that's what every proxied request is standing in for.
+$ua->agent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
 my $kvstore_url = $ENV{KVSTORE_URL} || 'http://kvstore:5000';
 my $data_dir = $ENV{DATA_DIR} || '/app/data';
 my $settings_file = "$data_dir/settings.json";
