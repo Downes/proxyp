@@ -92,6 +92,18 @@ for this proxy's own auth gate, not upstream failures.
   success responses to pass through the real upstream `Content-Type`
   instead of always forcing `application/json`, needed by "Load from URL"
   to detect feed/HTML format on the proxied response.
+- v0.6: Set a normal-browser `User-Agent` on the outgoing LWP client — the
+  default `libwww-perl/x.xx` string gets flat-out 403'd by Cloudflare-fronted
+  upstreams (e.g. Openverse's API). Fixed a bug where any upstream response
+  with a UTF-8 charset (not just non-ASCII content) made all three relay
+  success paths (GET, POST multipart, POST flat) die with "Body must be
+  bytes and should not contain wide characters" from Plack's dev-mode Lint
+  middleware — `decoded_content()` upgrades the body to a Perl Unicode
+  string, which Plack rejects; the die happened after the app had already
+  built its response, so it bypassed the JSON-error convention below and
+  returned a bare 500 with no CORS headers. Switched to
+  `decoded_content(charset => 'none')`, which still undoes
+  `Content-Encoding` (e.g. gzip) but returns raw bytes.
 
 ## URL Validation
 Accepts only http(s) URLs with a proper hostname — no bare IPv4 addresses,
