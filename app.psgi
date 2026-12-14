@@ -258,7 +258,11 @@ my $app = sub {
                     $headers[$i + 1] = $upstream_ct if $headers[$i] eq 'Content-Type';
                 }
             }
-            return [200, \@headers, [$res->decoded_content]];
+            # charset => 'none': still undoes Content-Encoding (e.g. gzip) but
+            # skips charset decoding, so the body stays raw bytes — Plack
+            # requires that, and the browser decodes using the Content-Type
+            # (incl. charset) we just forwarded above.
+            return [200, \@headers, [$res->decoded_content(charset => 'none')]];
         }
         warn "[proxyp] GET upstream error: " . $res->status_line . "\n";
         return json_error("Request failed: " . $res->status_line);
@@ -299,7 +303,8 @@ my $app = sub {
             );
 
             if ($res->is_success) {
-                return [200, [cors_headers()], [$res->decoded_content]];
+                # See the GET handler above for why charset => 'none' is needed.
+                return [200, [cors_headers()], [$res->decoded_content(charset => 'none')]];
             }
             warn "[proxyp] POST multipart upstream error: " . $res->status_line . "\n";
             return json_error("Request failed: " . $res->status_line);
@@ -322,7 +327,8 @@ my $app = sub {
         warn "[proxyp] POST $url\n";
         my $res = $ua->post($url, Content => $post_data);
         if ($res->is_success) {
-            return [200, [cors_headers()], [$res->decoded_content]];
+            # See the GET handler above for why charset => 'none' is needed.
+            return [200, [cors_headers()], [$res->decoded_content(charset => 'none')]];
         }
         warn "[proxyp] POST upstream error: " . $res->status_line . "\n";
         return json_error("Request failed: " . $res->status_line);
